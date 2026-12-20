@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Year 9 Maths Challenge</title>
+<meta name="claude:search" content="A single-player Year 9 maths quiz challenge for students on a class link. The student enters their name, answers timed multiple-choice questions with diagrams on angles, sampling, fractions, decimals, circles and symmetry, then sees a score card. Scores are saved for the teacher, who can open a results table. Similar to a timed classroom quiz game.">
+<style>
+:root{--ink:#14213d;--bg:#f4f1ea;--blue:#1d6fd8;--blue2:#dbe9fb;--ok:#1f9d55;--bad:#c0392b;--card:#fff;--gold:#ffd23f}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);overflow:hidden;touch-action:manipulation}
+.f{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .12em;line-height:1.05;font-size:.85em}
+.f i{font-style:normal;padding:0 .15em;border-bottom:.09em solid currentColor}
+.f b{font-weight:inherit;padding:0 .15em}
+.screen{position:fixed;inset:0;display:none}
+.screen.on{display:flex}
+button{font:inherit;cursor:pointer}
+</style>
+</head>
+<body>
+
+<style>
+#setup{align-items:center;justify-content:center;background:linear-gradient(135deg,var(--blue2),#fde3da)}
+.box{background:var(--card);border-radius:28px;padding:3vh 4vw;width:min(760px,94vw);max-height:96vh;overflow:auto;box-shadow:0 12px 40px #0003;text-align:center}
+.box h1{font-size:clamp(26px,4.6vw,56px);letter-spacing:-.02em}
+.sub{font-size:clamp(14px,1.8vw,22px);opacity:.7;margin:.6vh 0 2.4vh}
+.box label{display:block;text-align:left;font-weight:700;font-size:clamp(13px,1.6vw,20px);margin-bottom:1.4vh}
+.box input{width:100%;margin-top:6px;font:inherit;font-size:clamp(18px,2.4vw,32px);padding:1.1vh 1vw;border-radius:14px;border:4px solid var(--blue);outline:none}
+.box input.err{border-color:var(--bad)}
+.grp{font-size:clamp(13px,1.5vw,19px);font-weight:700;margin-top:1.6vh}
+.chips{display:flex;gap:8px;margin-top:8px;justify-content:center;flex-wrap:wrap}
+.chip{font-weight:700;font-size:clamp(14px,1.8vw,24px);padding:.9vh 1.3vw;border-radius:999px;border:3px solid var(--ink);background:#fff;color:var(--ink)}
+.chip.on{background:var(--ink);color:#fff}
+.go{font-weight:800;font-size:clamp(22px,3.2vw,44px);padding:1.5vh 4vw;border:0;border-radius:20px;background:var(--ok);color:#fff;box-shadow:0 6px 0 #146b3a;margin-top:3vh}
+.go:active{transform:translateY(4px);box-shadow:0 2px 0 #146b3a}
+.link{background:none;border:0;text-decoration:underline;color:var(--ink);opacity:.65;margin-top:2vh;font-size:clamp(12px,1.4vw,18px)}
+</style>
+<div id="setup" class="screen on">
+ <div class="box">
+  <h1>🎯 Year 9 Maths Challenge</h1>
+  <p class="sub">10 questions · 30 seconds each · a new mix of topics every time you play. Your teacher will see your name and score.</p>
+  <label>Your full name<input id="nm" maxlength="40" placeholder="Type your name" autocomplete="off"></label>
+  <label>Class (optional)<input id="cl" maxlength="12" placeholder="e.g. 8A" autocomplete="off" style="border-color:#aaa"></label>
+        <button class="go" id="start">START ▶</button><br>
+  <button class="btn" id="tview" style="margin-top:2vh;font-size:clamp(13px,1.6vw,20px)">👩‍🏫 Teacher: see all student results</button>
+ </div>
+</div>
+
+<style>
+#game{flex-direction:column;gap:1.3vh;padding:1.6vh 1.6vw}
+#bar{display:flex;align-items:center;gap:1.2vw;font-weight:800;font-size:clamp(14px,2vw,28px)}
+#bar .who{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bar .pill{background:#fff;border:3px solid var(--ink);border-radius:999px;padding:.3vh 1.2vw}
+#bar .sc{background:var(--blue);color:#fff;border-color:var(--blue)}
+#tm{min-width:2.6em;text-align:center}
+#tm.low{background:var(--bad);color:#fff;border-color:var(--bad);animation:pulse .5s infinite alternate}
+@keyframes pulse{to{transform:scale(1.08)}}
+#prog{height:1.4vh;background:#0002;border-radius:99px;overflow:hidden}
+#prog i{display:block;height:100%;background:var(--blue);width:0;transition:width .4s}
+#tbar{height:.9vh;background:#0002;border-radius:99px;overflow:hidden}
+#tbar i{display:block;height:100%;background:var(--gold);width:100%}
+#qcard{flex:1;min-height:0;background:var(--card);border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:1.6vh 2vw;box-shadow:0 6px 24px #0002}
+#qtopic{flex:none;font-weight:800;text-transform:uppercase;letter-spacing:.12em;font-size:clamp(11px,1.3vw,18px);padding:.4vh 1vw;border-radius:999px;background:var(--ink);color:#fff;margin-bottom:1.2vh}
+#qdiag{flex:none;display:flex;justify-content:center;height:34vh;width:100%;margin-bottom:1vh}
+#qdiag:empty{display:none}
+#qdiag svg{height:100%;width:100%}
+#qtext{font-weight:700;font-size:clamp(22px,3.2vw,50px);line-height:1.25}
+#qcard.hasd #qtext{font-size:clamp(17px,2.3vw,36px)}
+#ans{flex:none;height:32vh;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:1.2vh 1.2vw}
+.ans{min-height:0;min-width:0;font-weight:800;font-size:clamp(20px,3.2vw,50px);border:0;border-radius:20px;background:#fff;color:var(--ink);display:flex;align-items:center;gap:.5em;padding:0 .7em;text-align:left;box-shadow:0 .7vh 0 #0003;transition:transform .08s}
+.ans:active{transform:translateY(.5vh);box-shadow:0 .2vh 0 #0003}
+.ans .L{flex:none;width:1.5em;height:1.5em;border-radius:50%;display:grid;place-items:center;font-size:.7em;color:#fff;background:var(--blue)}
+.ans.long{font-size:clamp(14px,1.9vw,30px);line-height:1.15}
+.ans.right{background:var(--ok);color:#fff;animation:pop .4s}
+.ans.wrong{background:#f3b5ad;text-decoration:line-through}
+.ans.show{outline:6px solid var(--ok)}
+.ans.dis{pointer-events:none}
+@keyframes pop{50%{transform:scale(1.05)}}
+#msg{flex:none;height:5vh;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:clamp(15px,2.2vw,32px)}
+</style>
+<div id="game" class="screen">
+ <div id="bar"><span class="who" id="who"></span><span class="pill" id="qn">1/10</span><span class="pill sc" id="sc">0 pts</span><span class="pill" id="tm">30</span></div>
+ <div id="prog"><i></i></div>
+ <div id="tbar"><i></i></div>
+ <div id="qcard"><div id="qtopic"></div><div id="qdiag"></div><div id="qtext"></div></div>
+ <div id="msg"></div>
+ <div id="ans"></div>
+</div>
+
+<style>
+#res{align-items:center;justify-content:center;background:linear-gradient(135deg,#fff3c4,var(--blue2))}
+#card{background:#fff;border-radius:28px;padding:3vh 4vw;width:min(720px,94vw);max-height:96vh;overflow:auto;text-align:center;box-shadow:0 12px 40px #0003}
+#card .stars{font-size:clamp(30px,5vw,60px)}
+#card .nm{font-size:clamp(22px,3.4vw,44px);font-weight:800}
+#card .big{font-size:clamp(50px,10vw,130px);font-weight:900;line-height:1;color:var(--blue)}
+#card .meta{font-size:clamp(13px,1.7vw,22px);opacity:.75;margin:.6vh 0 1.6vh}
+.tb{width:100%;border-collapse:collapse;font-size:clamp(13px,1.6vw,20px);margin:1vh 0 1.6vh;text-align:left}
+.tb td,.tb th{padding:.5vh .6vw;border-bottom:1px solid #0002}
+.tb th{opacity:.6;font-size:.8em;text-transform:uppercase}
+#status{font-weight:700;font-size:clamp(13px,1.6vw,20px);margin:1vh 0}
+#status.ok{color:var(--ok)}#status.bad{color:var(--bad)}
+.btnrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn{font-weight:800;font-size:clamp(15px,2vw,26px);padding:1.1vh 2vw;border-radius:14px;border:3px solid var(--ink);background:#fff;color:var(--ink)}
+.btn.pri{background:var(--ink);color:#fff}
+#txt{width:100%;margin-top:1.2vh;font:inherit;font-size:clamp(12px,1.4vw,18px);border-radius:12px;border:2px solid #0003;padding:1vh 1vw;display:none;resize:none}
+</style>
+<div id="res" class="screen">
+ <div id="card">
+  <div class="stars" id="stars"></div>
+  <div class="nm" id="rn"></div>
+  <div class="big" id="rs"></div>
+  <div class="meta" id="rm"></div>
+  <table class="tb" id="rt"></table>
+  <div id="status"></div>
+  <div class="btnrow"><button class="btn pri" id="copy">📋 Copy my result</button><a class="btn" id="wa" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block">💬 Send to teacher on WhatsApp</a><button class="btn" id="again">Play again</button></div>
+  <textarea id="txt" rows="5" readonly></textarea>
+ </div>
+</div>
+
+<style>
+#teach{align-items:flex-start;justify-content:center;background:var(--bg);overflow:auto;padding:3vh 2vw}
+#teach .box{text-align:left;max-width:900px}
+#teach h1{font-size:clamp(22px,3vw,40px)}
+</style>
+<div id="teach" class="screen">
+ <div class="box">
+  <h1>📊 Teacher results</h1>
+  <p class="sub" id="tinfo">Loading…</p>
+  <table class="tb" id="tt"></table>
+  <div class="btnrow"><button class="btn" id="tback">← Back</button><button class="btn" id="trefresh">🔄 Refresh</button><button class="btn pri" id="tcsv">📋 Copy as spreadsheet</button></div><textarea id="tcsvtxt" rows="6" readonly style="width:100%;margin-top:1.2vh;display:none;font:inherit;font-size:13px"></textarea>
+ </div>
+</div>
+
+<script>
+// ===== Year 9 question generators: same question types as the exam, new numbers every time =====
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+const lcm=(a,b)=>a/gcd(a,b)*b;
+const F=(a,b)=>`<span class="f"><i>${a}</i><b>${b}</b></span>`;
+const fru=(n,d)=>d===1?String(n):F(n,d);
+const fr=(n,d)=>{const g=gcd(n,d);return fru(n/g,d/g)};
+const sup=e=>`<sup>${e}</sup>`;
+const sf=(m,k)=>`${m} × 10${sup(k<0?"−"+(-k):k)}`;
+const sp=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g," ");
+function mk(t,q,correct,wrongs,d){
+ const c=String(correct),seen=new Set([c]),w=[];
+ for(const x of wrongs){const s=String(x);if(s&&!/NaN|undefined|Infinity/.test(s)&&!seen.has(s)){seen.add(s);w.push(s)}if(w.length===3)break}
+ const v=parseFloat(c);let n=1;
+ while(w.length<3&&isFinite(v)&&n<14){const step=Math.max(1,Math.round(Math.abs(v)*.1))*Math.ceil(n/2)*(n%2?1:-1);const s=c.replace(/-?\d+(\.\d+)?/,String(+(v+step).toFixed(2)));if(!seen.has(s)){seen.add(s);w.push(s)}n++}
+ return {t,q,d,o:[c,...w],a:0};
+}
+// ---------- SVG helpers ----------
+const SV=(w,h,i)=>`<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" font-family="Trebuchet MS,Segoe UI,sans-serif">${i}</svg>`;
+const TX=(x,y,t,o={})=>`<text x="${x}" y="${y}" font-size="${o.s||16}" font-weight="700" fill="${o.c||"#14213d"}" text-anchor="${o.a||"middle"}">${t}</text>`;
+const LN=(a,b,c,d,w=3,c2="#14213d",x="")=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${c2}" stroke-width="${w}" stroke-linecap="round" ${x}/>`;
+const book=(x,y,half)=>`<g transform="translate(${x},${y})"><rect x="0" y="0" width="13" height="20" fill="#fff7e0" stroke="#8b4a0f" stroke-width="2"/>${half?"":`<rect x="13" y="0" width="13" height="20" fill="#fff7e0" stroke="#8b4a0f" stroke-width="2"/>`}<rect x="-1" y="20" width="${half?15:28}" height="5" fill="#c0452a"/></g>`;
+function picSVG(names,halves,v){
+ let o=TX(210,22,"Number of books read in one term",{s:17});
+ names.forEach((nm,i)=>{const y=40+i*46;o+=TX(120,y+20,nm,{a:"end",s:17})+LN(20,y+42,420,y+42,1,"#aaa");
+  const full=Math.floor(halves[i]/2);for(let k=0;k<full;k++)o+=book(135+k*34,y+4,false);if(halves[i]%2)o+=book(135+full*34,y+4,true)});
+ o+=`<rect x="440" y="90" width="150" height="56" fill="#fff" stroke="#14213d" stroke-width="2.5"/>`+book(450,107,false)+TX(488,124,`= ${v} books`,{a:"start",s:15});
+ return SV(610,230,o);
+}
+function barSVG(cats,vals){
+ const M=10,x0=50,yb=200,u=17.5;let o="";
+ for(let i=0;i<=M;i++){const y=yb-i*u;o+=LN(x0,y,375,y,i%2?.6:1,i%2?"#ddd":"#999");if(i%2===0)o+=TX(x0-8,y+5,i,{a:"end",s:13})}
+ o+=LN(x0,yb-M*u,x0,yb,2.5)+LN(x0,yb,375,yb,2.5);
+ const cols=["#ef4444","#f59e0b","#3b82f6","#22c55e"];
+ cats.forEach((c,i)=>{const x=x0+22+i*78,h=vals[i]*u;o+=`<rect x="${x}" y="${yb-h}" width="50" height="${h}" fill="${cols[i]}" stroke="#14213d" stroke-width="2"/>`+TX(x+25,yb+20,c,{s:14})});
+ o+=`<text transform="translate(14,110) rotate(-90)" font-size="13" font-weight="700" text-anchor="middle" fill="#14213d">Number of students</text>`;
+ return SV(390,235,o);
+}
+function dataSVG(a){let o="";a.forEach((v,i)=>{const x=8+(i%10)*37,y=6+Math.floor(i/10)*38;o+=`<rect x="${x}" y="${y}" width="35" height="34" rx="6" fill="#fff" stroke="#14213d" stroke-width="2"/>`+TX(x+17.5,y+24,v,{s:19})});return SV(385,86,o)}
+function cuboidSVG(l,w,h){
+ let o=`<polygon points="40,80 90,45 230,45 180,80" fill="#bfdbfe" stroke="#14213d" stroke-width="3"/><polygon points="180,80 230,45 230,135 180,170" fill="#93c5fd" stroke="#14213d" stroke-width="3"/><rect x="40" y="80" width="140" height="90" fill="#dbeafe" stroke="#14213d" stroke-width="3"/>`;
+ o+=TX(110,196,l+" cm",{c:"#b91c1c",s:17})+TX(246,98,w+" cm",{c:"#b91c1c",s:17,a:"start"})+TX(8,130,h+" cm",{c:"#b91c1c",s:17,a:"start"});
+ return SV(300,210,o);
+}
+function rectSVG(l,w){return SV(300,170,`<rect x="40" y="30" width="220" height="100" fill="#dcfce7" stroke="#14213d" stroke-width="3.5"/>`+TX(150,155,l+" cm",{c:"#b91c1c",s:18})+TX(272,86,w+" cm",{c:"#b91c1c",s:18,a:"start"}))}
+function paraSVG(b,h){
+ return SV(340,200,`<polygon points="30,150 200,150 270,60 100,60" fill="#fde68a" stroke="#14213d" stroke-width="3.5" stroke-linejoin="round"/>`+LN(100,60,100,150,2.5,"#14213d",'stroke-dasharray="6 5"')+`<polyline points="100,138 112,138 112,150" fill="none" stroke="#14213d" stroke-width="2"/>`+TX(115,110,h+" cm",{c:"#b91c1c",s:18,a:"start"})+TX(115,182,b+" cm",{c:"#b91c1c",s:18}));
+}
+function trapSVG(a,b,h){
+ const bw=220,tw=Math.max(70,Math.round(bw*a/b)),tl=30+Math.round((bw-tw)/2);
+ return SV(330,210,`<polygon points="30,160 ${30+bw},160 ${tl+tw},60 ${tl},60" fill="#c7d2fe" stroke="#14213d" stroke-width="3.5" stroke-linejoin="round"/>`+LN(tl,60,tl,160,2.5,"#14213d",'stroke-dasharray="6 5"')+`<polyline points="${tl},148 ${tl+12},148 ${tl+12},160" fill="none" stroke="#14213d" stroke-width="2"/>`+TX(tl+(tw/2),48,a+" cm",{c:"#b91c1c",s:18})+TX(tl+8,112,h+" cm",{c:"#b91c1c",s:18,a:"start"})+TX(30+bw/2,190,b+" cm",{c:"#b91c1c",s:18}));
+}
+function shadeSVG(s,X){
+ return SV(300,250,`<rect x="40" y="20" width="190" height="190" fill="#fde047" stroke="#14213d" stroke-width="3.5"/><circle cx="135" cy="115" r="95" fill="#fff" stroke="#14213d" stroke-width="3.5"/><circle cx="135" cy="115" r="3.5" fill="#14213d"/>`+TX(135,100,"Circle",{s:14})+TX(135,138,"area "+X+" cm²",{s:15})+TX(135,236,s+" cm",{c:"#b91c1c",s:18})+TX(238,120,s+" cm",{c:"#b91c1c",s:18,a:"start"}));
+}
+function pieSVG(frac,label){
+ const cx=110,cy=110,r=80,a0=-Math.PI/2,a1=a0+frac*2*Math.PI,big=frac>.5?1:0,P=a=>[cx+r*Math.cos(a),cy+r*Math.sin(a)];
+ const p0=P(a0),p1=P(a1),mid=(a0+a1)/2;
+ const lx=cx+(r+16)*Math.cos(mid),ly=cy+(r+16)*Math.sin(mid)+5;
+ return SV(340,220,`<circle cx="${cx}" cy="${cy}" r="${r}" fill="#dbeafe" stroke="#14213d" stroke-width="3"/><path d="M${cx},${cy} L${p0[0]},${p0[1]} A${r},${r} 0 ${big} 1 ${p1[0]},${p1[1]} Z" fill="#ef4444" stroke="#14213d" stroke-width="3"/>`+TX(lx,ly,label,{s:15,a:Math.cos(mid)>.2?"start":Math.cos(mid)<-.2?"end":"middle"})+TX(cx,cy+6,"?",{c:"#fff",s:26}));
+}
+// ---------- generators ----------
+function gSimplify(){const [p,q]=pick([[1,2],[1,3],[2,3],[1,4],[3,4],[1,5],[2,5],[3,5],[4,5],[1,6],[5,6],[1,7],[2,7],[3,7],[1,8],[3,8],[5,8],[1,9],[2,9],[4,9]]);const k=R(2,7);
+ return mk("Fractions",`Write ${fru(k*p,k*q)} in its simplest form.`,fru(p,q),[fru(k*p,k*q),fru(q,p),fru(p,k*q),fru(k*p,q),k]);}
+function gAdd(){const [a,b,c,d]=pick([[1,2,1,4],[1,3,1,6],[2,5,1,10],[1,4,3,8],[1,2,1,3],[2,3,1,6],[1,6,1,4],[3,10,1,5],[1,2,3,10],[1,4,1,3],[3,4,1,8],[1,5,3,10]]);
+ const L=lcm(b,d),n=a*L/b+c*L/d;return mk("Fractions",`Work out ${fru(a,b)} + ${fru(c,d)}. Give your answer in its simplest form.`,fr(n,L),[fru(a+c,b+d),fru(a+c,b*d),fru(n,L),fru(a+c,Math.max(b,d))]);}
+function gSub(){let d1,d2,n1,n2,L;do{d1=pick([4,6,8,10,12]);d2=pick([2,3,4,5,6].filter(x=>d1%x===0&&x<d1));n1=R(1,d1-1);n2=R(1,d2-1);L=lcm(d1,d2)}while(n1*L/d1-n2*L/d2<=0||(n1*L/d1-n2*L/d2)===L);
+ const n=n1*L/d1-n2*L/d2;return mk("Fractions",`Work out ${fru(n1,d1)} − ${fru(n2,d2)}. Give your answer in its simplest form.`,fr(n,L),[fru(n,L),n1>n2?fru(n1-n2,d1):fru(n1+n2,d1),d1>d2?fru(Math.abs(n1-n2),d1-d2):0,fru(n1+n2,d1)]);}
+function gMul(){let a,b,c,d;do{b=R(2,9);d=R(2,9);a=R(1,b-1);c=R(1,d-1)}while(gcd(a*c,b*d)===1);
+ return mk("Fractions",`Work out ${fru(a,b)} × ${fru(c,d)}. Give your answer in its simplest form.`,fr(a*c,b*d),[fru(a*c,b*d),fru(a+c,b+d),fr(a*d,b*c),fru(a*c,b+d)]);}
+function gFracPct(){const dd=pick([4,5,10,20,25,50]);const n=R(1,dd-1),p=n*100/dd;
+ return mk("Fractions",`Write ${fru(n,dd)} as a percentage.`,p+"%",[(100-p)+"%",(p+10)+"%",(p>10?p-10:p+20)+"%",(+(""+n+dd)<=100?""+n+dd:p+5)+"%"]);}
+function gPctOf(){const A=pick([40,60,80,120,160,200,240,300,400,500]),p=pick([10,20,25,50,5]);const c=A*p/100;
+ return mk("Percentages",`Find ${p}% of ${A}.`,c,[c*10,A-c,c+p,p+A/10]);}
+function gInc(){const A=pick([40,60,80,100,120,160,200]),p=pick([10,20,25,50,5]);const c=A*p/100;
+ return mk("Percentages",`Increase ${A} by ${p}%.`,A+c,[c,A+p,A-c,A+2*c]);}
+function gDec(){const A=pick([40,60,80,100,120,160,200]),p=pick([10,20,25,50,5]);const c=A*p/100;
+ return mk("Percentages",`Decrease ${A} by ${p}%.`,A-c,[c,A-p,A+c,A-2*c]);}
+function gStdBig(){const m=pick([1.2,2.5,3,3.6,4.2,5.4,6,7.5,8.1,9.3,2,4.5]),k=R(4,7);const N=Math.round(m*10)*Math.pow(10,k-1);
+ return mk("Standard form",`Write ${sp(N)} in standard form.`,sf(m,k),[sf(m,k-1),sf(m,k+1),sf(Math.round(m*10),k-1),sf(+(m/10).toFixed(2),k+1)]);}
+function gStdSmall(){const m=pick([1.5,2,3,3.5,4,5.2,6,7.5,8,9.1]),k=R(2,5);const dg=String(Math.round(m*10)).replace(/0+$/,"")||"1";
+ const dec="0."+"0".repeat(k-1)+dg;return mk("Standard form",`Write ${dec} in standard form.`,sf(m,-k),[sf(m,k),sf(m,-(k-1)),sf(m,-(k+1)),sf(Math.round(m*10),-k)]);}
+function gEq1(){const x=R(2,15),a=R(2,12),b=x+a;return mk("Algebra",`Solve x + ${a} = ${b}.`,"x = "+x,["x = "+(b+a),"x = "+(a*b),"x = "+a,"x = "+(a-b>0?a-b:b-a+1)]);}
+function gEq2(){const a=R(2,6),x=R(2,10),b=R(1,9),c=a*x+b;return mk("Algebra",`Solve ${a}x + ${b} = ${c}.`,"x = "+x,["x = "+(c-b),"x = "+(+((c+b)/a).toFixed(2)),"x = "+(+(c/a+b).toFixed(2)),"x = "+(x+1)]);}
+function gEq3(){const a=R(2,6),x=R(2,10),b=R(1,9),c=a*x-b;return mk("Algebra",`Solve ${a}x − ${b} = ${c}.`,"x = "+x,["x = "+(c+b),"x = "+(+((c-b)/a).toFixed(2)),"x = "+(+(c/a-b).toFixed(2)),"x = "+(x-1)]);}
+function gEq4(){const a=R(2,5),b=R(1,6),x=R(1,9),c=a*(x+b);return mk("Algebra",`Solve ${a}(x + ${b}) = ${c}.`,"x = "+x,["x = "+c/a,"x = "+(c/a+b),"x = "+(c-b),"x = "+(+((c-b)/a).toFixed(2))]);}
+function gFact(){const k=R(2,7),m=R(2,9);return mk("Algebra",`Factorise ${k}x + ${k*m}.`,`${k}(x + ${m})`,[`${k}(x + ${k*m})`,`x(${k} + ${m})`,`${m}(x + ${k})`,`${k*m}(x + ${k})`]);}
+function gBonus(){const a=pick([2,3,4]),x=R(1,9),b=R(1,5),c=(a-1)*x+a*b;return mk("Algebra",`Solve ${a}(x + ${b}) = x + ${c}.`,"x = "+x,["x = "+(c-a*b),"x = "+(x+1),"x = "+(c+a*b),"x = "+(x>1?x-1:x+2)]);}
+function gFactNeg(){return gFact()}
+function gVol(){const l=R(2,9),w=R(2,9),h=R(2,9);return mk("Area & volume",`Find the volume of this cuboid. The diagram is not drawn to scale.`,(l*w*h)+" cm³",[(l+w+h)+" cm³",(2*(l*w+l*h+w*h))+" cm³",(l*w)+" cm³",(l*w*h+l)+" cm³"],cuboidSVG(l,w,h));}
+function gRect(){const l=R(5,15),w=R(3,9);return mk("Area & volume",`Find the area of this rectangle.`,(l*w)+" cm²",[(l+w)+" cm²",(2*(l+w))+" cm²",(l*w+l)+" cm²",(l*w/2)+" cm²"],rectSVG(l,w));}
+function gPara(){const b=R(5,14),h=R(3,9);return mk("Area & volume",`Find the area of the parallelogram.`,(b*h)+" cm²",[(b*h/2)+" cm²",(b+h)+" cm²",(2*(b+h))+" cm²",(b*h+b)+" cm²"],paraSVG(b,h));}
+function gTrap(){let a,b;do{a=R(3,9);b=R(a+2,14)}while((a+b)%2);const h=R(3,8);return mk("Area & volume",`Find the area of the trapezium.`,((a+b)*h/2)+" cm²",[((a+b)*h)+" cm²",(a*b)+" cm²",((a+b)/2+h)+" cm²",(a*h)+" cm²"],trapSVG(a,b,h));}
+function gShade(){const s=pick([8,10,12,14,16,20]);const X=+(3.14*(s/2)*(s/2)).toFixed(2);const A=+(s*s-X).toFixed(2);
+ return mk("Area & volume",`A circle is cut out of a square. Find the area of the shaded region.`,A+" cm²",[X+" cm²",(s*s)+" cm²",+(s*s+X).toFixed(2)+" cm²",+(s*s/2).toFixed(2)+" cm²"],shadeSVG(s,X));}
+function gTally(){let a,cnt,mode;
+ do{a=[];for(let i=0;i<20;i++)a.push(pick([0,1,1,1,2,2,2,3,3,4]));cnt=[0,1,2,3,4].map(v=>a.filter(x=>x===v).length);const mx=Math.max(...cnt);mode=cnt.indexOf(mx)}while(cnt.filter(c=>c===Math.max(...cnt)).length>1||cnt.slice(3).reduce((p,c)=>p+c,0)<2||cnt.some(c=>c===0));
+ const ds=dataSVG(a),pre="The number of pets owned by 20 students is shown. ";const v=pick([0,1,2,3,4]),kind=R(0,2);
+ if(kind===0)return mk("Data handling",pre+"What is the most common number of pets?",mode,[0,1,2,3,4].filter(x=>x!==mode).sort(()=>Math.random()-.5),ds);
+ if(kind===1){const k=pick([2,3,4]);const c=cnt.slice(k).reduce((p,x)=>p+x,0);return mk("Data handling",pre+`How many students have ${k} or more pets?`,c,[cnt[k],c+1,c-1>0?c-1:c+2,20-c],ds)}
+ return mk("Data handling",pre+`How many students have exactly ${v} pet${v===1?"":"s"}? (frequency of ${v})`,cnt[v],[cnt[v]+1,cnt[v]+2,cnt[v]>1?cnt[v]-1:cnt[v]+3,v],ds);}
+function gPicto(){const names=shuffle(["Faisal","Noura","Abdullah","Reem","Omar","Sara","Khalid","Layla","Hamad","Maha"]).slice(0,4),v=pick([4,6,10,20]);
+ const halves=names.map(()=>R(2,11));if(!halves.some(h=>h%2))halves[R(0,3)]+=1;if(!halves.some(h=>h%2===0))halves[0]=4;const val=halves.map(h=>h*v/2),d=picSVG(names,halves,v);
+ if(R(0,1)){const i=R(0,3),h=halves[i];return mk("Data handling",`How many books did ${names[i]} read?`,val[i],[Math.floor(h/2)*v,Math.ceil(h/2)*v,h*v,val[i]+v/2],d)}
+ const tot=val.reduce((p,c)=>p+c,0);const ig=halves.reduce((p,h)=>p+Math.floor(h/2)*v,0);return mk("Data handling",`How many books did the four students read altogether?`,tot,[ig,tot+v/2,tot-v/2,tot+v],d);}
+function gBar(){const cats=shuffle(["Apple","Banana","Orange","Mango","Grape","Pear"]).slice(0,4);let vals;do{vals=cats.map(()=>R(2,10))}while(new Set(vals).size<4);const d=barSVG(cats,vals),kind=R(0,2);
+ const intro="The bar chart shows the favourite fruit of a group of students. ";
+ if(kind===0){const i=R(0,3);return mk("Data handling",intro+`How many students chose ${cats[i]}?`,vals[i],[vals[i]+1,vals[i]-1,vals[i]+2,vals[i]*2>10?vals[i]-2:vals[i]*2],d)}
+ if(kind===1){const idx=shuffle([0,1,2,3]);const [i,j]=vals[idx[0]]>vals[idx[1]]?[idx[0],idx[1]]:[idx[1],idx[0]];const df=vals[i]-vals[j];return mk("Data handling",intro+`How many more students chose ${cats[i]} than ${cats[j]}?`,df,[df+1,df+2,vals[i]+vals[j],df>1?df-1:df+3],d)}
+ const tot=vals.reduce((p,c)=>p+c,0);return mk("Data handling",intro+`How many students are in the group altogether?`,tot,[tot+1,tot-1,tot+2,Math.max(...vals)],d);}
+function gPie(){const N=pick([40,45,60,72,90,120,180]);let n;do{n=R(5,Math.floor(N/2))}while(false);const ang=n*360/N,sport=pick(["football","basketball","swimming","tennis"]);
+ return mk("Data handling",`In a survey of ${N} students, ${n} chose ${sport} as their favourite sport. Find the angle for ${sport} on a pie chart.`,ang+"°",[(360-ang)+"°",Math.round(n/N*100)+"°",(ang/2)+"°",(n*6)+"°"],pieSVG(n/N,sport[0].toUpperCase()+sport.slice(1)));}
+const GEN={"Fractions":[gSimplify,gAdd,gSub,gMul,gFracPct],"Percentages":[gPctOf,gInc,gDec],"Standard form":[gStdBig,gStdSmall],"Algebra":[gEq1,gEq2,gEq3,gEq4,gFact,gBonus],"Area & volume":[gVol,gRect,gPara,gTrap,gShade],"Data handling":[gTally,gPicto,gBar,gPie]};
+// recently seen questions are remembered on this device so a repeat game gets different numbers
+function seenSet(){try{return new Set(JSON.parse(localStorage.getItem("y9seen")||"[]"))}catch(e){return new Set()}}
+function remember(arr){try{const s=[...seenSet(),...arr].slice(-60);localStorage.setItem("y9seen",JSON.stringify(s))}catch(e){}}
+const sig=q=>q.q+"|"+q.o[0]+"|"+(q.d?q.d.length:0);
+function buildDeck(n=10){
+ const topics=shuffle(Object.keys(GEN)),seen=seenSet(),used=new Set(),deck=[],sigs=new Set();
+ const order=[...topics];while(order.length<n)order.push(pick(topics));
+ for(const t of order.slice(0,n)){
+  const cands=shuffle(GEN[t]);let g=cands.find(f=>!used.has(f))||cands[0];used.add(g);
+  let q,tries=0;do{q=g();tries++}while((seen.has(sig(q))||sigs.has(sig(q)))&&tries<12);
+  sigs.add(sig(q));deck.push(q);
+ }
+ remember(deck.map(sig));return shuffle(deck);
+}
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cfg={topic:"Mixed",count:10,secs:30};let st=null,tmr=null,db=null;
+function chips(el,vals,key,fmt){el.innerHTML="";vals.forEach(v=>{const b=document.createElement("button");b.className="chip"+(cfg[key]===v?" on":"");b.textContent=fmt?fmt(v):v;b.onclick=()=>{cfg[key]=v;[...el.children].forEach(c=>c.classList.remove("on"));b.classList.add("on")};el.appendChild(b)})}
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id))}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+
+let ac,muted=false;function beep(f,d,type="sine",v=.15,when=0){if(muted)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(ac.destination);const t=ac.currentTime+when;o.start(t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.stop(t+d)}catch(e){}}
+
+// db is optional: used to save results for the teacher
+(async()=>{try{db=await claude.use("db")}catch(e){db=null}})();
+
+function start(){
+ const name=$("nm").value.trim();
+ if(!name){$("nm").classList.add("err");$("nm").focus();return}
+ const deck=buildDeck(cfg.count);
+ st={name,cls:$("cl").value.trim(),deck,i:-1,score:0,hits:{},t0:Date.now(),done:true,left:0,adv:0};
+ deck.forEach(q=>{st.hits[q.t]=st.hits[q.t]||[0,0]});
+ $("who").textContent=name+(st.cls?" · "+st.cls:"");
+ show("game");next();
+}
+function next(){
+ clearTimeout(st.adv);clearInterval(tmr);
+ st.i++;
+ if(st.i>=st.deck.length)return finish();
+ const q=st.deck[st.i];st.cur=q;st.done=false;st.left=cfg.secs;
+ const order=shuffle([0,1,2,3]);st.correct=order.indexOf(q.a);
+ $("qtopic").textContent=q.t;$("qtext").innerHTML=q.q;$("qdiag").innerHTML=q.d||"";$("qcard").classList.toggle("hasd",!!q.d);
+ $("qn").textContent=(st.i+1)+"/"+st.deck.length;$("sc").textContent=st.score+" pts";
+ $("prog").firstElementChild.style.width=(st.i/st.deck.length*100)+"%";
+ $("msg").textContent="";
+ const box=$("ans");box.innerHTML="";
+ order.forEach((oi,k)=>{const b=document.createElement("button");b.className="ans"+(q.o[oi].replace(/<[^>]*>/g,"").length>14?" long":"");b.innerHTML=`<span class="L">${"ABCD"[k]}</span><span>${q.o[oi]}</span>`;b.onclick=()=>choose(k);box.appendChild(b)});
+ tick();
+ tmr=setInterval(()=>{if(st.done)return;st.left--;tick();if(st.left<=0)reveal(-1,"⏰ Time's up!")},1000);
+}
+function tick(){const t=$("tm");t.textContent=Math.max(st.left,0);t.classList.toggle("low",st.left<=5&&!st.done);$("tbar").firstElementChild.style.width=(Math.max(st.left,0)/cfg.secs*100)+"%"}
+function choose(k){if(st.done)return;reveal(k,k===st.correct?"✅ Correct!":"❌ Not quite")}
+function reveal(k,text){
+ st.done=true;clearInterval(tmr);tick();
+ const ok=k===st.correct;
+ st.hits[st.cur.t][1]++;
+ if(ok){st.score++;st.hits[st.cur.t][0]++;beep(660,.15);beep(880,.25,"sine",.15,.12)}else beep(150,.35,"sawtooth",.12);
+ $("sc").textContent=st.score+" pts";$("msg").textContent=text;
+ const bs=$("ans").children;
+ [...bs].forEach((b,i)=>{b.classList.add("dis");if(i===st.correct)b.classList.add(ok?"right":"show");else if(i===k)b.classList.add("wrong")});
+ st.adv=setTimeout(next,ok?1200:2400);
+}
+function finish(){
+ st.secsTotal=Math.round((Date.now()-st.t0)/1000);
+ const n=st.deck.length,pct=Math.round(st.score/n*100);
+ st.n=n;st.pct=pct;
+ $("stars").textContent=pct>=90?"🌟🌟🌟":pct>=60?"⭐⭐":pct>=30?"⭐":"💪";
+ $("rn").textContent=st.name+(st.cls?" · "+st.cls:"");
+ $("rs").textContent=st.score+" / "+n;
+ $("rm").textContent=pct+"%  ·  "+Math.floor(st.secsTotal/60)+"m "+(st.secsTotal%60)+"s  ·  "+new Date().toLocaleDateString();
+ const rows=Object.entries(st.hits).map(([t,h])=>`<tr><td>${esc(t)}</td><td>${h[0]} / ${h[1]}</td></tr>`).join("");
+ $("rt").innerHTML="<tr><th>Topic</th><th>Correct</th></tr>"+rows;
+ const lines=["Year 9 Maths Challenge","Name: "+st.name+(st.cls?" ("+st.cls+")":""),"Score: "+st.score+"/"+n+" ("+pct+"%)","Time: "+st.secsTotal+"s","Topic: "+cfg.topic,...Object.entries(st.hits).map(([t,h])=>t+": "+h[0]+"/"+h[1]),"Date: "+new Date().toLocaleString()];
+ st.text=lines.join("\n");
+ $("txt").value=st.text;$("wa").href="https://wa.me/?text="+encodeURIComponent(st.text);$("txt").style.display="none";
+ show("res");beep(523,.2,"triangle",.18);beep(784,.3,"triangle",.18,.15);
+ save();
+}
+// Paste your Google Apps Script web app link between the quotes to send every result to your Google Sheet.
+const SHEET_URL="";
+async function save(){
+ const s=$("status");s.className="";s.textContent="Sending your result to your teacher…";
+ const weak=Object.entries(st.hits).filter(([t,h])=>h[0]<h[1]).map(([t])=>t).join(", ");
+ const payload={game:"Year 9",name:st.name,cls:st.cls,score:st.score,total:st.n,pct:st.pct,secs:st.secsTotal,weak:weak,details:Object.entries(st.hits).map(([t,h])=>t+" "+h[0]+"/"+h[1]).join("; ")};
+ let sent=false;
+ if(SHEET_URL){
+  try{await fetch(SHEET_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)});sent=true}catch(e){}
+ }
+ try{
+  if(!db)db=await claude.use("db");
+  if(db){const id="r"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+   await db.doc("results/"+id).set({name:st.name,cls:st.cls,score:st.score,total:st.n,pct:st.pct,secs:st.secsTotal,topic:cfg.topic,by:st.hits,at:Date.now()});sent=true}
+ }catch(e){}
+ if(sent){s.className="ok";s.textContent="✅ Your result was sent to your teacher."}
+ else{s.className="bad";s.textContent="⚠️ Your score was not saved automatically. Please send it to your teacher with the WhatsApp button, or show this screen to your teacher."}
+}
+$("copy").onclick=async()=>{
+ try{await navigator.clipboard.writeText(st.text);$("copy").textContent="✅ Copied!";setTimeout(()=>$("copy").textContent="📋 Copy my result",2000)}catch(e){}
+ $("txt").style.display="block";$("txt").select();
+};
+$("again").onclick=()=>show("setup");
+$("start").onclick=start;
+$("nm").addEventListener("input",()=>$("nm").classList.remove("err"));
+$("nm").addEventListener("keydown",e=>{if(e.key==="Enter")start()});
+
+// ---- teacher view ----
+let rowsCache=[];
+async function loadTeacher(){
+ show("teach");const info=$("tinfo"),tt=$("tt");tt.innerHTML="";info.textContent="Loading…";
+ try{
+  if(!db)db=await claude.use("db");
+  if(!db)throw 0;
+  const snap=await db.collection("results").get();
+  const rows=snap.docs.map(d=>d.data()).sort((a,b)=>b.at-a.at);rowsCache=rows;
+  if(!rows.length){info.textContent="No results yet. Each result appears here as soon as a student finishes the challenge.";return}
+  const names=new Set(rows.map(r=>(r.name||"").toLowerCase()));
+  info.textContent=rows.length+" attempt"+(rows.length>1?"s":"")+" from "+names.size+" student"+(names.size>1?"s":"")+" (newest first).";
+  tt.innerHTML="<tr><th>Student</th><th>Class</th><th>Score</th><th>%</th><th>Time</th><th>Topic</th><th>Weak topics</th><th>Date</th></tr>"+rows.map(r=>{
+   const weak=Object.entries(r.by||{}).filter(([t,h])=>h[0]<h[1]).map(([t])=>t).join(", ");
+   return `<tr><td>${esc(r.name)}</td><td>${esc(r.cls||"")}</td><td><b>${esc(r.score)}/${esc(r.total)}</b></td><td>${esc(r.pct)}%</td><td>${esc(r.secs)}s</td><td>${esc(r.topic)}</td><td>${esc(weak||"–")}</td><td>${esc(new Date(r.at).toLocaleString())}</td></tr>`}).join("");
+ }catch(e){info.textContent="Results are not shown on this page. Open your Google Sheet to see every student’s result."}
+}
+$("tview").onclick=loadTeacher;$("trefresh").onclick=loadTeacher;
+$("tcsv").onclick=async()=>{
+ const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+ const csv=["Name,Class,Score,Total,Percent,Seconds,Topic,Date",...rowsCache.map(r=>[r.name,r.cls||"",r.score,r.total,r.pct,r.secs,r.topic,new Date(r.at).toLocaleString()].map(q).join(","))].join("\n");
+ try{await navigator.clipboard.writeText(csv)}catch(e){}
+ const t=$("tcsvtxt");t.value=csv;t.style.display="block";t.select();
+};
+$("tback").onclick=()=>show("setup");
+if(location.hash==="#teacher")setTimeout(loadTeacher,300);
+</script>
+</body>
+</html>
