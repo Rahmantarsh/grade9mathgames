@@ -42,7 +42,6 @@ button{font:inherit;cursor:pointer}
   <h1>🎯 Year 9 Maths Challenge</h1>
   <p class="sub">10 questions · 30 seconds each · a new mix of topics every time you play. Your teacher will see your name and score.</p>
   <label>Your full name<input id="nm" maxlength="40" placeholder="Type your name" autocomplete="off"></label>
-  <label>Class (optional)<input id="cl" maxlength="12" placeholder="e.g. 8A" autocomplete="off" style="border-color:#aaa"></label>
         <button class="go" id="start">START ▶</button><br>
   <button class="btn" id="tview" style="margin-top:2vh;font-size:clamp(13px,1.6vw,20px)">👩‍🏫 Teacher: see all student results</button>
  </div>
@@ -105,7 +104,8 @@ button{font:inherit;cursor:pointer}
 .btn{font-weight:800;font-size:clamp(15px,2vw,26px);padding:1.1vh 2vw;border-radius:14px;border:3px solid var(--ink);background:#fff;color:var(--ink)}
 .btn.pri{background:var(--ink);color:#fff}
 #txt{width:100%;margin-top:1.2vh;font:inherit;font-size:clamp(12px,1.4vw,18px);border-radius:12px;border:2px solid #0003;padding:1vh 1vw;display:none;resize:none}
-#status,#wa,#copy,#txt{display:none!important}
+#wa,#copy,#txt{display:none!important}
+#status{font-size:clamp(16px,2.2vw,28px)!important}
 </style>
 <div id="res" class="screen">
  <div id="card">
@@ -280,7 +280,7 @@ function start(){
  const name=$("nm").value.trim();
  if(!name){$("nm").classList.add("err");$("nm").focus();return}
  const deck=buildDeck(cfg.count);
- st={name,cls:$("cl").value.trim(),deck,i:-1,score:0,hits:{},t0:Date.now(),done:true,left:0,adv:0};
+ st={name,cls:"",deck,i:-1,score:0,hits:{},t0:Date.now(),done:true,left:0,adv:0};
  deck.forEach(q=>{st.hits[q.t]=st.hits[q.t]||[0,0]});
  $("who").textContent=name+(st.cls?" · "+st.cls:"");
  show("game");next();
@@ -329,9 +329,9 @@ function finish(){
  save();
 }
 // Paste your Google Apps Script web app link between the quotes to send every result to your Google Sheet.
-const SHEET_URL="";
+const SHEET_URL="https://script.google.com/macros/s/AKfycbz2-zfc6S3Q4IN7v48nL7Z9l7dtsywQWpxXfVY4B150q610Pu7s5g6FFvaZ4Bfb0lbOkw/exec";
 async function save(){
- const s=$("status");s.className="";s.textContent="Sending your result to your teacher…";
+ const s=$("status");s.className="";s.textContent="";
  const weak=Object.entries(st.hits).filter(([t,h])=>h[0]<h[1]).map(([t])=>t).join(", ");
  const payload={game:"Year 9",name:st.name,cls:st.cls,score:st.score,total:st.n,pct:st.pct,secs:st.secsTotal,weak:weak,details:Object.entries(st.hits).map(([t,h])=>t+" "+h[0]+"/"+h[1]).join("; ")};
  let sent=false;
@@ -343,8 +343,8 @@ async function save(){
   if(db){const id="r"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
    await db.doc("results/"+id).set({name:st.name,cls:st.cls,score:st.score,total:st.n,pct:st.pct,secs:st.secsTotal,topic:cfg.topic,by:st.hits,at:Date.now()});sent=true}
  }catch(e){}
- if(sent){s.className="ok";s.textContent="✅ Your result was sent to your teacher."}
- else{s.className="bad";s.textContent="⚠️ Your score was not saved automatically. Please send it to your teacher with the WhatsApp button, or show this screen to your teacher."}
+ if(sent){s.className="ok";s.textContent="✅ Your score has been sent to your teacher."}
+ else{s.className="";s.textContent=""}
 }
 $("copy").onclick=async()=>{
  try{await navigator.clipboard.writeText(st.text);$("copy").textContent="✅ Copied!";setTimeout(()=>$("copy").textContent="📋 Copy my result",2000)}catch(e){}
@@ -384,3 +384,4 @@ if(location.hash==="#teacher")setTimeout(loadTeacher,300);
 </script>
 </body>
 </html>
+
